@@ -16,3 +16,7 @@ Organisation du code
 
 Séparer le moteur de l'affichage est indispensable pour la suite : lors du tournoi, des
 milliers de simulations tourneront sans aucune fenêtre graphique.
+
+
+# NEXT
+Reprendre: Sujet 2, 2.5 [done] -> 2.6

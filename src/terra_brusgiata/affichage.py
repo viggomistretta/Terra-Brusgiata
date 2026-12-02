@@ -136,6 +136,8 @@ def legende_terrain(ax):
 def dessiner_terrain(ax, grille, vegetation, titre=""):
     """Dessine le terrain sur ax et renvoie l'image créée."""
     img = ax.imshow(image_terrain(grille, vegetation))
+    if altitude is not None:
+        ax.contour(altitude, colors="k", linewidths=0.3)
     ax.set_title(titre)
     ax.set_xticks([])
     ax.set_yticks([])
@@ -145,7 +147,7 @@ def dessiner_terrain(ax, grille, vegetation, titre=""):
 def animer_terrain(historique, vegetation, intervalle=50):
     """Rejoue un historique sur le terrain. La végétation ne change jamais."""
     fig, ax = plt.subplots(figsize=(8, 6))
-    img = dessiner_terrain(ax, historique[0], vegetation)
+    img = dessiner_terrain(ax, historique[0], vegetation, altitude=altitude)
     titre = ax.set_title("Tour 0")
     legende_terrain(ax)
     fig.subplots_adjust(right=0.8)          # laisse la place à la légende
@@ -159,3 +161,17 @@ def animer_terrain(historique, vegetation, intervalle=50):
                          interval=intervalle, blit=False)
     plt.show()
     return anim
+
+###########################################
+
+def afficher_relief(altitude, titre="Relief"):
+    """Relief avec palette 'terrain', courbes de niveau et barre de couleur (m)."""
+    fig, ax = plt.subplots(figsize=(7, 6))
+    img = ax.imshow(altitude, cmap="terrain")
+    ax.contour(altitude, colors="k", linewidths=0.4)
+    fig.colorbar(img, ax=ax, label="Altitude (m)")
+    ax.set_title(titre)
+    ax.set_xticks([])
+    ax.set_yticks([])
+    fig.tight_layout()
+    plt.show()
