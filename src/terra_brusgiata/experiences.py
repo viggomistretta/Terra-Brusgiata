@@ -135,3 +135,78 @@ if __name__ == "__main__":
     for t in (PRAIRIE, MAQUIS, FORET, HABITATION):
         moy, ecart = proportion_brulee_type(t)
         print(f"{NOMS_TYPES[t]:11s} p_eff = {0.6 * INFLAMMABILITE[t]:.2f} " "brûlé = {moy:.3f} ± {ecart:.3f}")
+
+#######################################################
+
+def progression_pente(pente, n_graines=10, p_base=0.6, taille=101, n_tours=30):
+    """Q2.6 : progression moyenne (en cases) vers le haut et vers le bas."""
+    veg = np.full((taille, taille), FORET, dtype=int)
+    alt = plan_incline(veg.shape, pente, 100.0)
+    centre = taille // 2
+    hauts, bas = [], []
+    for graine in range(n_graines):
+        etat = creer_etat_terrain(veg, alt, 100.0)
+        allumer(etat["grille"], centre, centre)
+        hist = simuler(etat, np.random.default_rng(graine),
+                       p_base=p_base, max_tours=n_tours)
+        lignes = np.where((hist[-1] != ARBRE).any(axis=1))[0]
+        hauts.append(centre - lignes.min())   # le haut = lignes décroissantes
+        bas.append(lignes.max() - centre)
+    return float(np.mean(hauts)), float(np.mean(bas))
+
+
+def tableau_pentes(pentes=(0, 5, 10, 20)):
+    print("pente |  haut |   bas")
+    for p in pentes:
+        h, b = progression_pente(p)
+        print(f"{p:4d}° | {h:5.1f} | {b:5.1f}")
+
+
+def comparer_depart_colline(n_graines=20, n_tours=40, p_base=0.6):
+    """Q2.7 : surface brûlée selon que le feu démarre au pied ou au sommet."""
+    veg = np.full((101, 101), FORET, dtype=int)
+    alt = relief_collines(veg.shape, [(50, 50, 300.0, 12)])
+    for nom, (l, c) in {"pied": (50, 14), "sommet": (50, 50)}.items():
+        surfaces = []
+        for graine in range(n_graines):
+            etat = creer_etat_terrain(veg, alt, 100.0)
+            allumer(etat["grille"], l, c)
+            hist = simuler(etat, np.random.default_rng(graine),
+                           p_base=p_base, max_tours=n_tours)
+            surfaces.append(np.sum(hist[-1] != ARBRE))
+        print(f"départ {nom:6s} : {np.mean(surfaces):7.1f} cases ± {np.std(surfaces):.1f}")
+
+
+def comparer_lissages():
+    """Q2.4 : relief aléatoire avec 1, 10 et 50 lissages."""
+    fig, axes = plt.subplots(1, 3, figsize=(12, 4))
+    for ax, n in zip(axes, (1, 10, 50)):
+        alt = relief_aleatoire((100, 100), 500.0, n, np.random.default_rng(0))
+        ax.imshow(alt, cmap="terrain")
+        ax.set_title(f"{n} lissage(s)")
+    plt.show()
+
+
+def demo_ajaccio():
+    """Q3.6 : feu au nord d'Ajaccio, vent d'ouest de force 0,5."""
+    from .cartes import charger_carte
+    from .affichage import animer_terrain
+    chemin = os.path.join(os.path.dirname(__file__), "golfe_ajaccio.txt")
+    etat = charger_carte(chemin)
+    etat["vent"] = vent_depuis_angle(0)
+    etat["force_vent"] = 0.5
+    allumer(etat["grille"], 45, 60)
+    veg = etat["vegetation"]
+    hist = simuler(etat, np.random.default_rng(1), p_base=0.6)
+    brulees = np.sum((veg == HABITATION) & (hist[-1] == CENDRE))
+    print(f"habitations brûlées : {brulees} / {np.sum(veg == HABITATION)}")
+    return animer_terrain(hist, veg, altitude=etat["altitude"])
+
+
+if __name__ == "__main__":
+    tableau_pentes()
+    comparer_depart_colline()
+    for t in (PRAIRIE, MAQUIS, FORET, HABITATION):
+        moy, ecart = proportion_brulee_type(t)
+        print(f"{NOMS_TYPES[t]:11s} p_eff = {0.6 * INFLAMMABILITE[t]:.2f} "
+              f"brûlé = {moy:.3f} ± {ecart:.3f}")
