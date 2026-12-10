@@ -19,4 +19,4 @@ milliers de simulations tourneront sans aucune fenêtre graphique.
 
 
 # NEXT
-Reprendre: Sujet 2, 2.5 [done] -> 2.6
+Reprendre: Sujet 3 -> start
