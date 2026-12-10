@@ -13,6 +13,7 @@ PRAIRIE = 3     #Herbe, cultures
 MAQUIS = 4      #Maquis, broussailles
 FORET = 5       #Forêt
 HABITATION = 6  #Zone bâtie
+PAREFEU = 7     # Case débroussaillée par les secours
 
 NOMS_TYPES = {
     EAU: "eau",
@@ -22,6 +23,7 @@ NOMS_TYPES = {
     MAQUIS: "maquis",
     FORET: "forêt",
     HABITATION: "habitation",
+    PAREFEU: "pare-feu",
 }
 
 INFLAMMABILITE = {
@@ -32,6 +34,7 @@ INFLAMMABILITE = {
     MAQUIS: 1.3,
     FORET: 1.0,
     HABITATION: 0.4,
+    PAREFEU: 0.0,
 }
 
 HAUTEUR = 100
@@ -120,6 +123,7 @@ def creer_etat(grille):
         "taille_case": 1.0,
         "vegetation": np.full(grille.shape, FORET, dtype=int),
         "altitude": np.zeros(grille.shape, dtype=float),
+        "protection": np.zeros(grille.shape, dtype=int),
         "humidite": np.zeros(grille.shape, dtype=float),
         "vent": (0.0, 0.0),
         "force_vent": 0.0,
@@ -141,7 +145,7 @@ def etape(etat, rng, p_base=0.6):
     for l, c in np.argwhere(ancienne == FEU):
         nouvelle[l, c] = CENDRE
         for vl, vc in voisins(l, c, hauteur, largeur):
-            if ancienne[vl, vc] == ARBRE and nouvelle[vl, vc] != FEU:
+            if (ancienne[vl, vc] == ARBRE and nouvelle[vl, vc] != FEU and protection[vl, vc] == 0):
                 dy = float(vl - l)
                 dx = float(vc - c)
                 alignement = dy * vent_dy + dx * vent_dx

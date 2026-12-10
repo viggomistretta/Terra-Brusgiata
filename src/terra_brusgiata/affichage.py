@@ -20,7 +20,9 @@ COULEURS_TYPES = np.array([
     [0.48, 0.60, 0.23], # maquis
     [0.12, 0.42, 0.18], # forêt
     [0.85, 0.33, 0.31], # habitation
+    [0.80, 0.66, 0.47], # pare-feu
 ])
+COULEUR_EAU_LARGUEE = np.array([0.25, 0.55, 1.0])
 COULEUR_FEU = np.array([1.0, 0.48, 0.0])
 COULEUR_CENDRE = np.array([0.15, 0.15, 0.15])
 
@@ -180,3 +182,32 @@ def animer_terrain(historique, vegetation, intervalle=50, altitude=None):
     plt.show()
     return anim
 
+def image_partie(resultat, i):
+    """Image du tour i : terrain, feu, cendre et eau larguée."""
+    image = image_terrain(resultat["historique"][i], resultat["vegetations"][i])
+    eau = resultat["humidites"][i] - resultat["humidites"][0]
+    opacite = np.clip(eau, 0, 1)[:, :, np.newaxis] * 0.7
+    return (1 - opacite) * image + opacite * COULEUR_EAU_LARGUEE
+
+def animer_partie(resultat, altitude=None, intervalle=50):
+    """Rejoue une partie complète, budget restant dans le titre."""
+    historique = resultat["historique"]
+    fig, ax = plt.subplots(figsize=(8, 6))
+    img = ax.imshow(image_partie(resultat, 0))
+    titre = ax.set_title("")
+    ax.set_xticks([])
+    ax.set_yticks([])
+    if altitude is not None:
+        ax.contour(altitude, colors="black", linewidths=0.3)
+    legende_terrain(ax)
+    fig.subplots_adjust(right=0.8)
+
+    def mise_a_jour(i):
+        img.set_data(image_partie(resultat, i))
+        titre.set_text(f"Tour {i} — budget : {resultat['budgets'][i]}")
+        return img, titre
+
+    anim = FuncAnimation(fig, mise_a_jour, frames=len(historique),
+                         interval=intervalle, blit=False)
+    plt.show()
+    return anim
